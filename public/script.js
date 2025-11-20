@@ -233,7 +233,7 @@ function updateSummaryCards() {
   // For this demo, we'll set a fixed income or calculate it
   // In a real app, you'd have a separate income tracking system
   // Here we'll assume a base income of ₹5000 for demonstration
-  const totalIncome = 5000.0
+  const totalIncome = monthlyBudget > 0 ? monthlyBudget : 5000.0
 
   // Calculate total expenses
   const totalExpense = expenses.reduce((sum, expense) => sum + expense.amount, 0)
