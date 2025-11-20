@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Expense Tracker</title>
+    <script>
+        if (typeof window !== "undefined" && window.localStorage.getItem("isLoggedIn") !== "true") {
+            window.location.href = "/";
+        }
+    </script>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Bootstrap CSS CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+        <style>
+        /* Custom styles for smooth transitions */
+        * {
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        
+        :root {
+            --bg-primary: #f8f9fa;
+            --bg-secondary: #ffffff;
+            --text-primary: #212529;
+            --text-secondary: #6c757d;
+            --border-color: #dee2e6;
+            --accent: #2563eb;
+        }
+
+        body.theme-dark {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --border-color: #27324a;
+            --accent: #f8fafc;
+        }
+
+        body.theme-purple {
+            --bg-primary: #1c1132;
+            --bg-secondary: #2a154f;
+            --text-primary: #f4f1ff;
+            --text-secondary: #c4b5fd;
+            --border-color: #3b1c65;
+            --accent: #c084fc;
+        }
+
+        body.theme-aqua {
+            --bg-primary: #022c22;
+            --bg-secondary: #04352b;
+            --text-primary: #e1f8f5;
+            --text-secondary: #99f6e4;
+            --border-color: #065f46;
+            --accent: #34d399;
+        }
+
+        body.theme-orange {
+            --bg-primary: #2f0f04;
+            --bg-secondary: #3d1406;
+            --text-primary: #ffe4c7;
+            --text-secondary: #fdba74;
+            --border-color: #6b1f08;
+            --accent: #fb923c;
+        }
+
+        body.theme-neon {
+            --bg-primary: #01010a;
+            --bg-secondary: rgba(2, 6, 23, 0.75);
+            --text-primary: #faff00;
+            --text-secondary: #67e8f9;
+            --border-color: rgba(103, 232, 249, 0.4);
+            --accent: #22d3ee;
+        }
+
+        body.theme-purple-gradient {
+            --bg-primary: radial-gradient(circle at top, #4c1d95, #0f172a 60%);
+            --bg-secondary: rgba(15, 23, 42, 0.85);
+            --text-primary: #f5f3ff;
+            --text-secondary: #d8b4fe;
+            --border-color: rgba(168, 85, 247, 0.4);
+            --accent: #e879f9;
+        }
+
+        body.theme-glass {
+            --bg-primary: #05091e;
+            --bg-secondary: rgba(5, 14, 38, 0.55);
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5f5;
+            --border-color: rgba(148, 163, 184, 0.4);
+            --accent: #38bdf8;
+            -webkit-backdrop-filter: blur(15px);
+            backdrop-filter: blur(15px);
+        }
+
+        body.theme-minimal {
+            --bg-primary: #fdfcfb;
+            --bg-secondary: #ffffff;
+            --text-primary: #111827;
+            --text-secondary: #6b7280;
+            --border-color: #e5e7eb;
+            --accent: #111827;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .floating-theme-btn {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .floating-theme-main {
+            width: 52px;
+            height: 52px;
+            border-radius: 9999px;
+            border: none;
+            cursor: pointer;
+            background: linear-gradient(135deg, #6366f1, #14b8a6);
+            color: white;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.4);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .floating-theme-main:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 25px 55px rgba(15, 23, 42, 0.35);
+        }
+
+        .theme-menu {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.75rem;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 9999px;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.35);
+        }
+
+        .theme-menu.hidden {
+            display: none;
+        }
+
+        .theme-swatch {
+            width: 36px;
+            height: 36px;
+            border-radius: 9999px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .theme-swatch:hover,
+        .theme-swatch.selected {
+            transform: scale(1.05);
+            border-color: var(--accent);
+        }
+
+        .theme-swatch.theme-light {
+            background: linear-gradient(135deg, #ffffff, #e2e8f0);
+        }
+
+        .theme-swatch.theme-dark {
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+        }
+
+        .theme-swatch.theme-purple {
+            background: linear-gradient(135deg, #6d28d9, #a855f7);
+        }
+
+        .theme-swatch.theme-aqua {
+            background: linear-gradient(135deg, #0d9488, #34d399);
+        }
+
+        .theme-swatch.theme-orange {
+            background: linear-gradient(135deg, #ea580c, #fb923c);
+        }
+
+        .theme-swatch.theme-neon {
+            background: linear-gradient(135deg, #22d3ee, #f97316);
+        }
+
+        .theme-swatch.theme-purple-gradient {
+            background: linear-gradient(135deg, #7c3aed, #ec4899);
+        }
+
+        .theme-swatch.theme-glass {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(59, 130, 246, 0.4));
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+        }
+
+        .theme-swatch.theme-minimal {
+            background: linear-gradient(135deg, #ffffff, #d1d5db);
+        }
+
+        .typewriter {
+            display: inline-block;
+            overflow: hidden;
+            border-right: 3px solid var(--accent);
+            white-space: nowrap;
+            animation: typing 3s steps(30, end), blink 0.8s step-end infinite;
+        }
+
+        @keyframes typing {
+            from {
+                width: 0;
+            }
+            to {
+                width: 100%;
+            }
+        }
+
+        .fade-in-section {
+            opacity: 0;
+            transform: translateY(16px);
+            animation: fadeIn 0.8s forwards;
+        }
+
+        .fade-in-section:nth-of-type(2) {
+            animation-delay: 0.1s;
+        }
+
+        .fade-in-section:nth-of-type(3) {
+            animation-delay: 0.2s;
+        }
+
+        .fade-in-section:nth-of-type(4) {
+            animation-delay: 0.3s;
+        }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes blink {
+            from,
+            to {
+                border-color: transparent;
+            }
+            50% {
+                border-color: var(--accent);
+            }
+        }
+        
+        .card-custom {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .card-custom:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 30px rgba(15, 23, 42, 0.25);
+        }
+        
+        .table-custom {
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+        
+        .table-custom th,
+        .table-custom td {
+            border-color: var(--border-color);
+            background-color: transparent;
+            color: inherit;
+        }
+
+        #expenseForm .form-control,
+        #expenseForm .form-select {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        #expenseForm .form-control:focus,
+        #expenseForm .form-select:focus {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 25px rgba(37, 99, 235, 0.25);
+        }
+
+        .expense-form-animate {
+            animation: slide-in-up 0.6s ease forwards;
+        }
+
+        .badge-card {
+            border: 1px dashed var(--border-color);
+            border-radius: 1.25rem;
+            padding: 1.5rem;
+            text-align: center;
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .badge-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 18px 35px rgba(15, 23, 42, 0.2);
+        }
+
+        .badge-card.unlocked {
+            border-color: var(--accent);
+            box-shadow: 0 18px 35px rgba(37, 99, 235, 0.3);
+        }
+
+        .badge-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 0.75rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(37, 99, 235, 0.1);
+        }
+
+        .badge-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .badge-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.75rem;
+        }
+
+        .badge-pill {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--accent);
+            background: rgba(37, 99, 235, 0.1);
+        }
+
+        .header-actions {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 0.5rem;
+        }
+
+        .header-actions button {
+            width: 100%;
+        }
+
+        .header-actions.open {
+            display: grid;
+        }
+
+        @media (min-width: 768px) {
+            .header-actions {
+                display: flex !important;
+                width: auto;
+                gap: 0.75rem;
+            }
+            .header-actions button {
+                width: auto;
+            }
+        }
+
+        footer {
+            margin-top: 2rem;
+            padding: 1rem;
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        @keyframes slide-in-up {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Smooth scroll */
+        html {
+            scroll-behavior: smooth;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- Header / Navbar -->
+    <nav class="shadow-md py-4 mb-6 card-custom sticky top-0 z-40 bg-[var(--bg-secondary)]/90 backdrop-blur transition-transform duration-300">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div class="flex items-center justify-between md:justify-start">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-wallet text-3xl text-blue-500"></i>
+                        <div>
+                            <h1 class="text-2xl font-bold">Smart Expense Tracker</h1>
+                            <p class="text-xs text-gray-500" id="welcomeMessage">Welcome back!</p>
+                        </div>
+                    </div>
+                    <button id="mobileMenuToggle" type="button" class="md:hidden text-xl text-gray-400 focus:outline-none ml-3" aria-label="Toggle menu">
+                        <i class="fas fa-bars" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="header-actions hidden md:flex" id="headerActions">
+                    <button id="logoutButton" type="button" class="px-4 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition-colors flex items-center justify-center gap-2 w-full md:w-auto">
+                        <i class="fas fa-sign-out-alt"></i>
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 pb-8">
+
+        <div class="card-custom rounded-lg shadow-lg p-10 mb-6 text-center">
+            <p class="text-sm text-gray-500">Personalized Dashboard</p>
+            <h2 class="typewriter text-4xl font-bold mt-2" id="welcomeMessageHeading">Welcome back!</h2>
+            <p class="text-sm text-gray-400 mt-3" id="welcomeMessageSubtext">Stay on top of your finances with a tailored snapshot.</p>
+        </div>
+
+        <!-- Add Expense Form Section -->
+            <div class="card-custom rounded-lg shadow-lg p-6 mb-6 fade-in-section">
+            <h2 class="text-xl font-semibold mb-4 flex items-center">
+                <i class="fas fa-plus-circle text-green-500 mr-2"></i>
+                Add New Expense
+            </h2>
+            <form id="expenseForm" class="expense-form-animate grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 lg:gap-6">
+                <div class="lg:col-span-2">
+                    <label class="block text-sm font-medium mb-2" for="expenseTitle">Title</label>
+                    <input type="text" id="expenseTitle" class="form-control" placeholder="e.g., Grocery Shopping" required>
+                </div>
+                <div class="lg:col-span-1">
+                    <label class="block text-sm font-medium mb-2" for="expenseAmount">Amount (₹)</label>
+                    <input type="number" id="expenseAmount" class="form-control" placeholder="₹0.00" step="0.01" min="0" required>
+                </div>
+                <div class="lg:col-span-2">
+                    <label class="block text-sm font-medium mb-2" for="expenseCategory">Category</label>
+                    <select id="expenseCategory" class="form-select" required>
+                        <option value="">Select Category</option>
+                        <option value="Food">🍔 Food</option>
+                        <option value="Travel">✈️ Travel</option>
+                        <option value="Shopping">🛍️ Shopping</option>
+                        <option value="Other">📦 Other</option>
+                    </select>
+                </div>
+                <div class="lg:col-span-1">
+                    <label class="block text-sm font-medium mb-2" for="expenseDate">Date</label>
+                    <input type="date" id="expenseDate" class="form-control" required>
+                </div>
+                <div class="lg:col-span-3">
+                    <label class="block text-sm font-medium mb-2" for="expenseReceipt">Upload Receipt (optional)</label>
+                    <input type="file" id="expenseReceipt" class="form-control" accept="image/*">
+                    <p class="text-xs text-gray-500 mt-1">Accepted formats: JPG, PNG, GIF. Max size ~2MB recommended.</p>
+                </div>
+                <div class="lg:col-span-2 flex items-end">
+                    <button type="submit" class="btn btn-primary w-full h-full flex items-center justify-center gap-2">
+                        <i class="fas fa-plus"></i>
+                        Add Expense
+                    </button>
+                </div>
+                <div class="lg:col-span-6 flex flex-col gap-3">
+                    <button type="button" id="voiceInputButton" class="btn btn-outline-secondary w-full flex items-center justify-center gap-2">
+                        <i class="fas fa-microphone"></i>
+                        Voice Input
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Dashboard Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <!-- Total Income Card -->
+            <div class="card-custom rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500 mb-1">Total Income</p>
+                        <h3 class="text-2xl font-bold text-green-500" id="totalIncome">₹0.00</h3>
+                    </div>
+                    <div class="bg-green-100 p-3 rounded-full">
+                        <i class="fas fa-arrow-down text-green-500 text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Total Expense Card -->
+            <div class="card-custom rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500 mb-1">Total Expense</p>
+                        <h3 class="text-2xl font-bold text-red-500" id="totalExpense">₹0.00</h3>
+                    </div>
+                    <div class="bg-red-100 p-3 rounded-full">
+                        <i class="fas fa-arrow-up text-red-500 text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Balance Left Card -->
+            <div class="card-custom rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500 mb-1">Balance Left</p>
+                        <h3 class="text-2xl font-bold text-blue-500" id="balanceLeft">₹0.00</h3>
+                    </div>
+                    <div class="bg-blue-100 p-3 rounded-full">
+                        <i class="fas fa-wallet text-blue-500 text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Category Totals Card -->
+            <div class="card-custom rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500 mb-1">Total Transactions</p>
+                        <h3 class="text-2xl font-bold text-purple-500" id="totalTransactions">0</h3>
+                    </div>
+                    <div class="bg-purple-100 p-3 rounded-full">
+                        <i class="fas fa-list text-purple-500 text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Monthly Budget -->
+        <div class="card-custom rounded-lg shadow-lg p-6 mb-6 space-y-6">
+            <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                    <p class="text-sm text-gray-500 mb-1">Monthly Budget</p>
+                    <h3 class="text-2xl font-bold text-emerald-500" id="monthlyBudgetAmount">₹0.00</h3>
+                    <p class="text-sm text-gray-500" id="monthlyBudgetUsage">0% used this month</p>
+                </div>
+                <form id="budgetForm" class="w-full max-w-xl">
+                    <label class="block text-sm font-medium mb-2" for="budgetInput">Set / Update Monthly Budget (₹)</label>
+                    <div class="flex flex-col gap-2 sm:flex-row">
+                        <input type="number" id="budgetInput" class="form-control" placeholder="₹10,000" min="0" step="0.01" required>
+                        <button type="submit" class="btn btn-success whitespace-nowrap">Save Budget</button>
+                    </div>
+                </form>
+            </div>
+            <p id="budgetAlert" class="mt-4 hidden rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800 font-medium">
+                ⚠ You have used 80% of your monthly budget.
+            </p>
+
+            <div class="border-t border-dashed border-gray-200 pt-6">
+                <div class="flex items-center gap-2 text-sm font-semibold text-gray-600 mb-3">
+                    <i class="fas fa-lightbulb text-yellow-400"></i>
+                    Smart Suggestions
+                </div>
+                <ul id="aiSuggestions" class="space-y-2 text-sm text-gray-600">
+                    <li>No insights yet. Start logging expenses to receive suggestions.</li>
+                </ul>
+            </div>
+            <div class="border-t border-dashed border-gray-200 pt-6 mt-6">
+                <div class="flex items-center gap-2 text-sm font-semibold text-gray-600 mb-3">
+                    <i class="fas fa-robot text-blue-400"></i>
+                    Smart Insights
+                </div>
+                <ul id="aiInsights" class="space-y-2 text-sm text-gray-600">
+                    <li>Tracking your spending to generate insights...</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Milestone Badges -->
+        <div class="card-custom rounded-lg shadow-lg p-6 mb-6 fade-in-section">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold flex items-center">
+                    <i class="fas fa-award text-yellow-400 mr-2"></i>
+                    Milestone Badges
+                </h2>
+                <span class="text-sm text-gray-500" id="badgeStatusLabel">Keep tracking to unlock badges.</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="badge-card" id="badgeBudgetSaver">
+                    <div class="badge-icon">💰</div>
+                    <h3 class="badge-title">Budget Saver</h3>
+                    <p class="badge-desc">Stay under 80% of your monthly budget.</p>
+                    <span class="badge-pill" id="budgetSaverStatus">Locked</span>
+                </div>
+                <div class="badge-card" id="badgeSmartSpender">
+                    <div class="badge-icon">🧠</div>
+                    <h3 class="badge-title">Smart Spender</h3>
+                    <p class="badge-desc">Keep shopping spend ≤ 20% of total.</p>
+                    <span class="badge-pill" id="smartSpenderStatus">Locked</span>
+                </div>
+                <div class="badge-card" id="badgeNoSpend">
+                    <div class="badge-icon">🌿</div>
+                    <h3 class="badge-title">No Spend Day</h3>
+                    <p class="badge-desc">Have at least one day this month with no expenses.</p>
+                    <span class="badge-pill" id="noSpendStatus">Locked</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Category-wise Summary -->
+            <div class="card-custom rounded-lg shadow-lg p-6 mb-6 fade-in-section">
+            <h2 class="text-xl font-semibold mb-4 flex items-center">
+                <i class="fas fa-chart-pie text-purple-500 mr-2"></i>
+                Category-wise Breakdown
+            </h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="categoryBreakdown">
+                <!-- Dynamic category cards will be inserted here -->
+            </div>
+        </div>
+
+        <!-- Expense Table Section -->
+            <div class="card-custom rounded-lg shadow-lg p-6 mb-6 fade-in-section">
+            <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between mb-4">
+                <h2 class="text-xl font-semibold flex items-center">
+                    <i class="fas fa-table text-blue-500 mr-2"></i>
+                    Expense History
+                </h2>
+                <div class="flex flex-col items-stretch gap-2 text-sm md:flex-row md:items-center">
+                    <label for="amountSortSelect" class="font-medium text-gray-500">Sort by amount:</label>
+                    <select id="amountSortSelect" class="form-select w-full md:w-44">
+                        <option value="desc">High → Low</option>
+                        <option value="asc">Low → High</option>
+                    </select>
+                    <div class="flex flex-col gap-2 md:flex-row">
+                        <button id="exportPdfButton" type="button" class="btn btn-outline-primary whitespace-nowrap">
+                            <i class="fas fa-file-pdf mr-2"></i>Export PDF
+                        </button>
+                        <button id="exportCsvButton" type="button" class="btn btn-outline-success whitespace-nowrap">
+                            <i class="fas fa-file-excel mr-2"></i>Export CSV
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover table-custom">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Title</th>
+                            <th>Amount</th>
+                            <th>Category</th>
+                            <th>Date</th>
+                            <th>Receipt</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expenseTableBody">
+                        <!-- Dynamic expense rows will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="emptyState" class="text-center py-8 hidden">
+                <i class="fas fa-inbox text-6xl text-gray-300 mb-3"></i>
+                <p class="text-gray-500">No expenses yet. Add your first expense above!</p>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Pie Chart -->
+            <div class="card-custom rounded-lg shadow-lg p-6">
+                <h2 class="text-xl font-semibold mb-4 flex items-center">
+                    <i class="fas fa-chart-pie text-pink-500 mr-2"></i>
+                    Category Distribution
+                </h2>
+                <canvas id="categoryPieChart"></canvas>
+            </div>
+
+            <!-- Bar Chart -->
+            <div class="card-custom rounded-lg shadow-lg p-6">
+                <h2 class="text-xl font-semibold mb-4 flex items-center">
+                    <i class="fas fa-chart-bar text-orange-500 mr-2"></i>
+                    Monthly Expenses
+                </h2>
+                <canvas id="monthlyBarChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Monthly Report -->
+        <div class="card-custom rounded-lg shadow-lg p-6 mb-6 space-y-6 fade-in-section">
+            <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                    <p class="text-sm text-gray-500 mb-1">Latest Monthly Report</p>
+                    <h3 class="text-2xl font-bold text-blue-500" id="reportMonthLabel">No data yet</h3>
+                    <p class="text-sm text-gray-500" id="reportStatus">Complete a month of tracking to see insights.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full lg:w-auto">
+                    <div class="rounded-xl border border-border p-4">
+                        <p class="text-xs uppercase text-gray-500 mb-1">Total spent</p>
+                        <p class="text-xl font-semibold" id="reportTotalSpent">₹0.00</p>
+                    </div>
+                    <div class="rounded-xl border border-border p-4">
+                        <p class="text-xs uppercase text-gray-500 mb-1">Top category</p>
+                        <p class="text-xl font-semibold" id="reportTopCategory">—</p>
+                    </div>
+                    <div class="rounded-xl border border-border p-4">
+                        <p class="text-xs uppercase text-gray-500 mb-1">Highest expense day</p>
+                        <p class="text-xl font-semibold" id="reportTopDay">—</p>
+                    </div>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div>
+                    <h4 class="text-sm font-semibold mb-2 text-gray-500">Category share</h4>
+                    <canvas id="monthlyReportPie"></canvas>
+                </div>
+                <div>
+                    <h4 class="text-sm font-semibold mb-2 text-gray-500">Daily trend</h4>
+                    <canvas id="monthlyReportBar"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Bootstrap JS CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Custom JavaScript -->
+    <script src="script.js"></script>
+    <div class="floating-theme-btn">
+        <button id="themeToggle" type="button" class="floating-theme-main" aria-label="Open theme menu">
+            <i class="fas fa-palette"></i>
+        </button>
+        <div id="themeMenu" class="theme-menu hidden">
+            <button data-theme="light" type="button" class="theme-swatch theme-light" aria-label="Light theme"></button>
+            <button data-theme="dark" type="button" class="theme-swatch theme-dark" aria-label="Dark theme"></button>
+            <button data-theme="purple" type="button" class="theme-swatch theme-purple" aria-label="Purple theme"></button>
+            <button data-theme="aqua" type="button" class="theme-swatch theme-aqua" aria-label="Aqua theme"></button>
+            <button data-theme="orange" type="button" class="theme-swatch theme-orange" aria-label="Orange theme"></button>
+            <button data-theme="neon" type="button" class="theme-swatch theme-neon" aria-label="Neon theme"></button>
+            <button data-theme="purple-gradient" type="button" class="theme-swatch theme-purple-gradient" aria-label="Purple Gradient theme"></button>
+            <button data-theme="glass" type="button" class="theme-swatch theme-glass" aria-label="Glassmorphism theme"></button>
+            <button data-theme="minimal" type="button" class="theme-swatch theme-minimal" aria-label="Minimal White theme"></button>
+        </div>
+    </div>
+
+    <!-- Receipt Modal -->
+    <div class="modal fade" id="receiptModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="receiptModalTitle">Receipt</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <img id="receiptModalImage" src="#" alt="Receipt preview" class="img-fluid rounded">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        © Developed by Raunak Keshri
+    </footer>
+</body>
+</html>
